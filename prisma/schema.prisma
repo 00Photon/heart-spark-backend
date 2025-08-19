@@ -1,0 +1,68 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  passwordHash   String
+  fullName       String?
+  bio            String?
+  zodiacSign     String?   @db.VarChar(20)
+  gender         String?   @db.VarChar(20)
+  dob            DateTime?
+  interests      Json?     @db.Json
+  phone          String?   @db.VarChar(20)
+  isVerified     Boolean   @default(false)
+  role           String    @default("user") @db.VarChar(10)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  latitude       Float?
+  longitude      Float?
+  dailyLikeCount Int       @default(0)
+  lastLikeReset  DateTime?
+  otps           OTP[]
+  sentLikes      Like[]    @relation("FromUser")
+  receivedLikes  Like[]    @relation("ToUser")
+  matchesAsUser1 Match[]   @relation("User1")
+  matchesAsUser2 Match[]   @relation("User2")
+  @@index([zodiacSign])
+  @@index([latitude, longitude])
+}
+
+model OTP {
+  id        String   @id @default(uuid())
+  userId    String
+  code      String   @db.VarChar(6)
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Like {
+  id         String   @id @default(uuid())
+  fromUserId String
+  toUserId   String
+  status     String   @db.VarChar(10)
+  createdAt  DateTime @default(now())
+  fromUser   User     @relation("FromUser", fields: [fromUserId], references: [id])
+  toUser     User     @relation("ToUser", fields: [toUserId], references: [id])
+  @@unique([fromUserId, toUserId])
+  @@index([status])
+}
+
+model Match {
+  id        String   @id @default(uuid())
+  user1Id   String
+  user2Id   String
+  status    String   @default("active") @db.VarChar(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user1     User     @relation("User1", fields: [user1Id], references: [id])
+  user2     User     @relation("User2", fields: [user2Id], references: [id])
+  @@unique([user1Id, user2Id])
+}
